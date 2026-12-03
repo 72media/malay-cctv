@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Selangor-CCTV · กล้องสถานการณ์น้ำ รัฐสลังงอร์</title>
 <meta name="theme-color" content="#0284c7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230284c7%27/%3E%3Ccircle cx=%2732%27 cy=%2730%27 r=%2712%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276%27/%3E%3Crect x=%2722%27 y=%2746%27 width=%2720%27 height=%276%27 rx=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <meta name="description" content="กล้อง CCTV ภาพนิ่งสถานการณ์น้ำบนแผนที่ รัฐสลังงอร์ มาเลเซีย จาก InfoBanjir JPS Selangor">
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<link rel="stylesheet" href="lib/markercluster/MarkerCluster.css">
+<link rel="stylesheet" href="lib/markercluster/MarkerCluster.Default.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
 <style>
   :root {
@@ -243,10 +245,7 @@
       </div>
       <div id="bd-section">
       <h4>ขอบเขต</h4>
-      <div class="bd-list">
-        <label class="bd-opt"><input type="checkbox" data-bd="state"><span class="sw" style="border-color:#f43f5e"></span><span>ขอบเขตรัฐสลังงอร์</span></label>
-        <label class="bd-opt"><input type="checkbox" data-bd="district"><span class="sw" style="border-color:#facc15"></span><span>เขตอำเภอ (Daerah)<small>9 เขต ตรงกับตัวกรองเขตกล้อง</small></span></label>
-      </div>
+      <div class="bd-list" id="bd-list"></div>
       <div class="bd-note" id="bd-note"></div>
       </div>
     </div>
@@ -270,13 +269,16 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="lib/markercluster/leaflet.markercluster.js"></script>
 
 <script>
 /* =========================================================
    0) VIEWPORT FIX (มือถือ)
    ========================================================= */
+if(!window.L||!L.markerClusterGroup){
+  document.getElementById('map-wrapper').insertAdjacentHTML('afterbegin','<div style="position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 15px/1.6 Inter,Sarabun,sans-serif;color:#991b1b;background:#fef2f2">⚠️ โหลดไฟล์แผนที่ไม่สำเร็จ (lib/leaflet)<br>ตรวจว่าอัปโหลดโฟลเดอร์ lib/ ขึ้น GitHub ครบ แล้วรีเฟรชหน้านี้อีกครั้ง</div>');
+}
 function setAppHeight(){
   const h=(window.visualViewport?window.visualViewport.height:window.innerHeight);
   document.documentElement.style.setProperty('--app-h',Math.round(h)+'px');
@@ -311,7 +313,11 @@ const STATES = {
     srcLabel:'🏛️ เว็บต้นทาง InfoBanjir JPS Selangor', srcUrl:'https://infobanjirjps.selangor.gov.my/',
     bounds:[[2.55,101.15],[3.95,101.98]],
     city:'กัวลาลัมเปอร์', lat:3.139, lon:101.6869,
-    meteo:'https://www.yr.no/en/content/2-1735161/meteogram.svg?mode=dark', boundary:true
+    meteo:'https://www.yr.no/en/content/2-1735161/meteogram.svg?mode=dark',
+    boundary:{ url:'data/selangor-boundary.json', layers:[
+      {key:'state',label:'ขอบเขตรัฐสลังงอร์',color:'#f43f5e',weight:3,fill:false},
+      {key:'district',label:'เขตอำเภอ (Daerah)',sub:'9 เขต ตรงกับตัวกรองเขตกล้อง',color:'#facc15',weight:2,fill:true}
+    ]}
   },
   kedah:{
     title:'Kedah-CCTV', nameTh:'รัฐเคดาห์', tab:'เคดาห์',
@@ -319,7 +325,11 @@ const STATES = {
     srcLabel:'🏛️ เว็บต้นทาง InfoBanjir Kedah (SPHTN)', srcUrl:'https://telemetry.didkedah.gov.my/',
     bounds:[[5.1,99.6],[6.55,101.05]],
     city:'อโลร์เซอตาร์', lat:6.1248, lon:100.3678,
-    meteo:null, weatherLink:'https://www.windy.com/6.125/100.368?6.125,100.368,9', boundary:false
+    meteo:null, weatherLink:'https://www.windy.com/6.125/100.368?6.125,100.368,9',
+    boundary:{ url:'data/kedah-boundary.json', layers:[
+      {key:'state',label:'ขอบเขตรัฐเคดาห์',color:'#f43f5e',weight:3,fill:false},
+      {key:'dun',label:'เขตเลือกตั้งรัฐ (DUN)',sub:'36 เขต · ข้อมูลปี 2015',color:'#facc15',weight:1.6,fill:true}
+    ]}
   }
 };
 let STATE = (location.hash||'').toLowerCase()==='#kedah' ? 'kedah' : 'selangor';
@@ -370,45 +380,51 @@ document.querySelectorAll('input[name="base"]').forEach(r=>r.addEventListener('c
   ({osm,google:googleHybrid,dark:esriDark})[e.target.value].addTo(map);
 }));
 
-/* ขอบเขต: เขตอำเภอสลังงอร์ (sempadan_daerah_2021 · JPS Selangor) และขอบรัฐที่รวมจากเขตเหล่านั้น */
-const BD_URL='data/selangor-boundary.json';
-const BD_STYLE={
-  state:{color:'#f43f5e',weight:3,opacity:.95,fill:false},
-  district:{color:'#facc15',weight:2,opacity:.95,fill:true,fillOpacity:0}
-};
-const BD_LAYERS={}; let BD_DATA=null, BD_PROMISE=null;
-function loadBoundary(){
-  if(BD_DATA) return Promise.resolve(BD_DATA);
-  if(!BD_PROMISE) BD_PROMISE=fetchJSON(BD_URL,20000).then(j=>(BD_DATA=j)).catch(e=>{ BD_PROMISE=null; throw e; });
-  return BD_PROMISE;
+/* ขอบเขต: ตั้งค่าที่ STATES[รัฐ].boundary · Selangor = sempadan_daerah_2021 (JPS Selangor) · Kedah = Kedah_DUN_2015 (TindakMalaysia/Kedah-Maps)
+   ขอบรัฐรวมจากพื้นที่ย่อยในไฟล์ต้นทาง */
+const BD_LAYERS={}, BD_DATA={}, BD_PROMISE={};
+function loadBoundary(st){
+  if(BD_DATA[st]) return Promise.resolve(BD_DATA[st]);
+  if(!BD_PROMISE[st]) BD_PROMISE[st]=fetchJSON(STATES[st].boundary.url,20000).then(j=>(BD_DATA[st]=j)).catch(e=>{ delete BD_PROMISE[st]; throw e; });
+  return BD_PROMISE[st];
 }
-function makeBoundary(key){
-  const interactive=key!=='state';
-  const lyr=L.geoJSON(BD_DATA[key],{
-    style:BD_STYLE[key], interactive,
+function makeBoundary(st,cfg){
+  const interactive=cfg.key!=='state';
+  return L.geoJSON(BD_DATA[st][cfg.key],{
+    style:{color:cfg.color,weight:cfg.weight,opacity:.95,fill:!!cfg.fill,fillOpacity:0,dashArray:cfg.dash||null}, interactive,
     onEachFeature:(f,l)=>{
       if(!interactive) return;
-      const name=f.properties.name+(f.properties.no?' · เขต '+f.properties.no:'');
-      l.bindTooltip(name,{sticky:true,className:'bd-tip'});
+      const pr=f.properties;
+      l.bindTooltip(pr.name+(pr.no?' · เขต '+pr.no:'')+(pr.code?' · '+pr.code:'')+(pr.sub?' · '+pr.sub:''),{sticky:true,className:'bd-tip'});
       l.on('mouseover',()=>l.setStyle({fillOpacity:.15}));
       l.on('mouseout',()=>l.setStyle({fillOpacity:0}));
     }
   });
-  return lyr;
 }
-document.querySelectorAll('input[data-bd]').forEach(cb=>cb.addEventListener('change',async e=>{
-  const key=e.target.dataset.bd, note=document.getElementById('bd-note');
-  if(!e.target.checked){ if(BD_LAYERS[key]) map.removeLayer(BD_LAYERS[key]); return; }
-  note.textContent='กำลังโหลดขอบเขต...';
-  try{
-    await loadBoundary();
-    if(!BD_LAYERS[key]) BD_LAYERS[key]=makeBoundary(key);
-    if(e.target.checked) BD_LAYERS[key].addTo(map);
-    // เรียงชั้น: ขอบรัฐอยู่บนสุด
-    ['district','state'].forEach(k=>{ if(BD_LAYERS[k]&&map.hasLayer(BD_LAYERS[k])) BD_LAYERS[k].bringToFront(); });
-    note.textContent='';
-  }catch(err){ e.target.checked=false; note.textContent='โหลดขอบเขตไม่สำเร็จ: '+err.message; }
-}));
+function buildBoundaryUI(){
+  const st=STATE, list=document.getElementById('bd-list'), note=document.getElementById('bd-note');
+  list.innerHTML=''; note.textContent='';
+  const cfgs=(STATES[st].boundary||{}).layers||[];
+  cfgs.forEach(cfg=>{
+    const lab=document.createElement('label'); lab.className='bd-opt';
+    lab.innerHTML=`<input type="checkbox" data-bd="${cfg.key}"><span class="sw" style="border-color:${cfg.color}"></span><span>${esc(cfg.label)}${cfg.sub?`<small>${esc(cfg.sub)}</small>`:''}</span>`;
+    const cb=lab.querySelector('input');
+    cb.addEventListener('change',async()=>{
+      const id=st+':'+cfg.key;
+      if(!cb.checked){ if(BD_LAYERS[id]) map.removeLayer(BD_LAYERS[id]); return; }
+      note.textContent='กำลังโหลดขอบเขต...';
+      try{
+        await loadBoundary(st);
+        if(STATE!==st){ return; }
+        if(!BD_LAYERS[id]) BD_LAYERS[id]=makeBoundary(st,cfg);
+        if(cb.checked) BD_LAYERS[id].addTo(map);
+        cfgs.slice().reverse().forEach(c=>{ const l=BD_LAYERS[st+':'+c.key]; if(l&&map.hasLayer(l)) l.bringToFront(); });   // ขอบรัฐอยู่บนสุด
+        note.textContent='';
+      }catch(err){ cb.checked=false; note.textContent='โหลดขอบเขตไม่สำเร็จ: '+err.message; }
+    });
+    list.appendChild(lab);
+  });
+}
 
 /* =========================================================
    4) HELPERS
@@ -729,7 +745,7 @@ function applyStateUI(){
   const a=document.getElementById('src-link'); a.textContent=S.srcLabel; a.href=S.srcUrl;
   document.getElementById('bw-city').textContent='เช็คสภาพอากาศ '+S.city;
   document.getElementById('mv-src').textContent=S.mv;
-  document.getElementById('bd-section').classList.toggle('off',!S.boundary);
+  document.getElementById('bd-section').classList.toggle('off',!S.boundary); buildBoundaryUI();
   document.querySelectorAll('#state-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.state===STATE));
 }
 function setState(key){
@@ -739,7 +755,6 @@ function setState(key){
   try{ history.replaceState(null,'',location.pathname+location.search+(key==='selangor'?'':'#'+key)); }catch(_){}
   map.closePopup(); meteoPopup=null; closeMultiview();
   Object.keys(BD_LAYERS).forEach(k=>map.removeLayer(BD_LAYERS[k]));
-  document.querySelectorAll('input[data-bd]').forEach(c=>{ c.checked=false; });
   document.getElementById('q').value=''; document.getElementById('district').value='';
   userMoved=false; LOAD_ERR=''; setWarn(''); retryCount=0; render([]);
   applyStateUI();
