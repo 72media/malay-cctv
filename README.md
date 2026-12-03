@@ -36,3 +36,9 @@ data/selangor-boundary.json ขอบเขตรัฐ + 9 อำเภอ (จ
 
 - รูปกล้องโหลดตรงจากเซิร์ฟเวอร์ JPS (ลิงก์ http ถูกแปลงเป็น https อัตโนมัติ)
 - ถ้ารูปไม่ขึ้นเมื่อเปิดจากโดเมนจริง ให้ตั้งค่า `IMG_PROXY` ใน `index.html`
+
+## ใช้ร่วมกับ GitHub Pages
+
+GitHub Pages รัน Pages Functions ไม่ได้ หน้าเว็บจึงเรียกตัวกลางบน Cloudflare Pages (`https://malay-cctv.pages.dev/api/...`) ข้ามโดเมนแทน
+ตัวกลางอนุญาตเฉพาะโดเมนในตัวแปร `ALLOW` ของไฟล์ใน `functions/api/` (ตอนนี้: `https://72media.github.io`, `127.0.0.1:5500`, `localhost:5500`)
+ถ้าเพิ่มโดเมนใหม่ ต้องเพิ่มใน `ALLOW` ทั้ง 3 ไฟล์ และถ้าเปลี่ยนชื่อโปรเจกต์ Cloudflare ให้แก้ `PROXY_ORIGIN` ใน `index.html`
