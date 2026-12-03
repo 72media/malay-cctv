@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#0284c7">
 <meta name="description" content="กล้อง CCTV ภาพนิ่งสถานการณ์น้ำบนแผนที่ รัฐสลังงอร์ มาเลเซีย จาก InfoBanjir JPS Selangor">
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css'">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css'">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
@@ -268,12 +268,17 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>if(!window.L) document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');</script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>if(window.L&&!L.markerClusterGroup) document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"><\/script>');</script>
 
 <script>
 /* =========================================================
    0) VIEWPORT FIX (มือถือ)
    ========================================================= */
+if(!window.L||!L.markerClusterGroup){
+  document.getElementById('map-wrapper').insertAdjacentHTML('afterbegin','<div style="position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 15px/1.6 Inter,Sarabun,sans-serif;color:#991b1b;background:#fef2f2">⚠️ โหลดไลบรารีแผนที่ไม่สำเร็จ (unpkg / jsDelivr ใช้งานไม่ได้ชั่วคราว)<br>กรุณารีเฟรชหน้านี้อีกครั้ง หรือตรวจสอบอินเทอร์เน็ต</div>');
+}
 function setAppHeight(){
   const h=(window.visualViewport?window.visualViewport.height:window.innerHeight);
   document.documentElement.style.setProperty('--app-h',Math.round(h)+'px');
@@ -792,4 +797,4 @@ function renderPagination(){
   mk('ถัดไป ▶',()=>{ currentPage++; renderMultiview(); },currentPage===total);
 }
 function updateClock(){
-  document.getElementById('clock').textContent=new Date().toLocaleString('th-TH',{weekday:'short',day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kuala_Lumpur'})+' 
+  document.getElementById('clock').textContent=new Date().toLocaleString('th-TH',{weekday:'short',day:'numeric',mont
