@@ -103,7 +103,8 @@
   .bd-opt:has(input:checked) { border-color:var(--brand-dark); background:#f0f9ff; color:var(--brand-dark); }
   .bd-note { font-size:11px; color:var(--muted); min-height:14px; }
   .bd-tip { font-family:inherit; font-size:12px; font-weight:600; padding:3px 8px; }
-  .state-tabs { display:flex; gap:6px; margin-top:4px; }
+  .state-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .state-tabs button.wide { flex:1 1 100%; }
   .state-tabs button { flex:1; padding:7px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.16); color:#fff; font:600 13px inherit; font-family:inherit; cursor:pointer; }
   .state-tabs button:hover { background:rgba(255,255,255,.3); }
   .state-tabs button.active { background:#fff; color:var(--brand-dark); border-color:#fff; }
@@ -198,15 +199,8 @@
         </div>
         <h1><span id="app-title">Selangor-CCTV</span> <a class="fb-link" href="https://www.facebook.com/hs8tv" target="_blank" rel="noopener">FB ผู้พัฒนา</a></h1>
         <div class="hd-sub" id="app-sub">กล้องภาพนิ่งสถานการณ์น้ำ รัฐสลังงอร์ (มาเลเซีย) · JPS Selangor</div>
-        <div class="state-tabs" id="state-tabs"><button type="button" data-state="selangor">🏛️ สลังงอร์</button><button type="button" data-state="kedah">🌾 เคดาห์</button></div>
+        <div class="state-tabs" id="state-tabs"><button type="button" data-state="selangor">🏛️ สลังงอร์</button><button type="button" data-state="kedah">🌾 เคดาห์</button><button type="button" class="wide" data-state="all">🗺️ ดูกล้องรวม (สลังงอร์ + เคดาห์)</button></div>
       </header>
-      <div class="action-bar">
-        <a class="btn-action btn-indigo" id="src-link" href="https://infobanjirjps.selangor.gov.my/" target="_blank" rel="noopener">🏛️ เว็บต้นทาง InfoBanjir JPS Selangor</a>
-        <button class="btn-action btn-teal" id="btn-weather" onclick="openMeteogram()">
-          <span class="bw-icon" id="bw-icon">🌦️</span>
-          <span class="bw-text"><span id="bw-city">เช็คสภาพอากาศ กัวลาลัมเปอร์</span><span class="bw-sub" id="bw-sub">กำลังโหลดอุณหภูมิ...</span></span>
-        </button>
-      </div>
     </div>
     <button id="toggle-top-panel">▲ ซ่อนข้อมูลส่วนบน</button>
 
@@ -332,7 +326,13 @@ const STATES = {
     ]}
   }
 };
-let STATE = (location.hash||'').toLowerCase()==='#kedah' ? 'kedah' : 'selangor';
+STATES.all={
+  title:'Malaysia-CCTV', nameTh:'ทุกรัฐ (สลังงอร์ + เคดาห์)', tab:'ดูกล้องรวม',
+  sub:'ดูกล้องรวม รัฐสลังงอร์ + รัฐเคดาห์ (มาเลเซีย)', mv:'JPS Selangor + Kedah',
+  bounds:[[2.55,99.6],[6.55,101.98]], lat:4.6, lon:100.8, boundary:null
+};
+const _h=(location.hash||'').toLowerCase().slice(1);
+let STATE = STATES[_h] ? _h : 'selangor';
 let LAT = STATES[STATE].lat, LON = STATES[STATE].lon;
 let DEFAULT_BOUNDS = STATES[STATE].bounds;
 
@@ -340,18 +340,6 @@ let DEFAULT_BOUNDS = STATES[STATE].bounds;
    2) WEATHER (Open-Meteo)
    ========================================================= */
 const wmo={0:["ฟ้าแจ่มใส","☀️"],1:["ฟ้าโปร่ง","🌤️"],2:["เมฆบางส่วน","⛅"],3:["เมฆครึ้ม","☁️"],45:["หมอก","🌫️"],48:["หมอก","🌫️"],51:["ฝนปรอย","🌧️"],53:["ฝนปรอย","🌧️"],55:["ฝนปรอยหนัก","🌧️"],61:["ฝนเบา","🌧️"],63:["ฝนปานกลาง","🌧️"],65:["ฝนหนัก","🌧️"],80:["ฝนซู่เบา","🌦️"],81:["ฝนซู่","🌦️"],82:["ฝนซู่หนักมาก","⛈️"],95:["พายุฝนฟ้าคะนอง","⛈️"],96:["พายุ+ลูกเห็บ","⛈️"],99:["พายุรุนแรง","⛈️"]};
-async function fetchWeather(){
-  const lat0=LAT;
-  try{
-    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current_weather=true&timezone=Asia%2FKuala_Lumpur`);
-    if(!r.ok) throw new Error(r.status);
-    const c=(await r.json()).current_weather; if(!c||lat0!==LAT) return;
-    const w=wmo[c.weathercode]||["ไม่ทราบ","🌥️"];
-    document.getElementById('bw-icon').textContent=w[1];
-    document.getElementById('bw-sub').textContent=`${c.temperature}°C · ${w[0]} · ลม ${c.windspeed} กม/ชม`;
-  }catch(e){ document.getElementById('bw-sub').textContent='แตะเพื่อดูกราฟพยากรณ์'; }
-}
-fetchWeather(); setInterval(fetchWeather,10*60*1000);
 
 /* =========================================================
    3) MAP
@@ -401,12 +389,14 @@ function makeBoundary(st,cfg){
   });
 }
 function buildBoundaryUI(){
-  const st=STATE, list=document.getElementById('bd-list'), note=document.getElementById('bd-note');
+  const list=document.getElementById('bd-list'), note=document.getElementById('bd-note');
   list.innerHTML=''; note.textContent='';
+  const sts=STATE==='all'?['selangor','kedah']:[STATE];
+  sts.forEach(st=>{
   const cfgs=(STATES[st].boundary||{}).layers||[];
   cfgs.forEach(cfg=>{
     const lab=document.createElement('label'); lab.className='bd-opt';
-    lab.innerHTML=`<input type="checkbox" data-bd="${cfg.key}"><span class="sw" style="border-color:${cfg.color}"></span><span>${esc(cfg.label)}${cfg.sub?`<small>${esc(cfg.sub)}</small>`:''}</span>`;
+    lab.innerHTML=`<input type="checkbox" data-bd="${cfg.key}"><span class="sw" style="border-color:${cfg.color}"></span><span>${esc((STATE==='all'&&cfg.key!=='state'?STATES[st].tab+' · ':'')+cfg.label)}${cfg.sub?`<small>${esc(cfg.sub)}</small>`:''}</span>`;
     const cb=lab.querySelector('input');
     cb.addEventListener('change',async()=>{
       const id=st+':'+cfg.key;
@@ -414,7 +404,7 @@ function buildBoundaryUI(){
       note.textContent='กำลังโหลดขอบเขต...';
       try{
         await loadBoundary(st);
-        if(STATE!==st){ return; }
+        if(!sts.includes(STATE)){ return; }
         if(!BD_LAYERS[id]) BD_LAYERS[id]=makeBoundary(st,cfg);
         if(cb.checked) BD_LAYERS[id].addTo(map);
         cfgs.slice().reverse().forEach(c=>{ const l=BD_LAYERS[st+':'+c.key]; if(l&&map.hasLayer(l)) l.bringToFront(); });   // ขอบรัฐอยู่บนสุด
@@ -422,6 +412,7 @@ function buildBoundaryUI(){
       }catch(err){ cb.checked=false; note.textContent='โหลดขอบเขตไม่สำเร็จ: '+err.message; }
     });
     list.appendChild(lab);
+  });
   });
 }
 
@@ -524,7 +515,7 @@ function normalizeKedah(x){
   const off=x.status&&String(x.status).toLowerCase()!=='online';
   return {
     id:'K'+x.id, code:String(x.stationCode||x.stationId||x.id), title:String(x.stationName||'ไม่ระบุชื่อ').trim(),
-    district:String(x.district||'-').trim(), districtNo:0,
+    district:String(x.district||'-').trim(), districtNo:100,
     lat:num(x.latitude), lng:num(x.longitude), photo:m?KEDAH_IMG+m[1]:'', dt:null, date:'', time:'',
     fixed:false, statusMsg:off?String(x.status):'', river:[x.mainBasin,x.subBasin].filter(Boolean).map(v=>String(v).trim()).join(' / '),
     disabled:false, offline:!!off, brand:'', marker:null
@@ -625,28 +616,6 @@ function focusCam(c){
 /* =========================================================
    8) METEOGRAM (Yr)
    ========================================================= */
-let meteoPopup=null;
-function meteoPopupHtml(){
-  const S=STATES[STATE];
-  return `<div class="meteo-pop"><div class="pop-title">🌦️ พยากรณ์อากาศ ${esc(S.city)}</div>
-    <div class="meteo-img-box"><img src="${S.meteo}" alt="meteogram" onclick="openMeteoFull()" onerror="this.parentNode.textContent='โหลดกราฟไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'"></div>
-    <div class="gistda-note">แตะภาพเพื่อขยาย · ข้อมูลจาก Yr (NRK / สถาบันอุตุนิยมวิทยานอร์เวย์)</div></div>`;
-}
-function openMeteogram(){
-  const S=STATES[STATE];
-  if(!S.meteo){ window.open(S.weatherLink,'_blank','noopener'); return; }   // รัฐที่ยังไม่มีกราฟ Yr เปิดพยากรณ์ใน Windy แทน
-  closeSidebarMobile();
-  if(!meteoPopup) meteoPopup=L.popup({maxWidth:560,minWidth:260,className:'meteo-popup',autoPanPadding:[12,70],closeOnClick:false}).setContent(meteoPopupHtml());
-  meteoPopup.setLatLng([LAT,LON]); map.closePopup();
-  map.flyTo([LAT,LON],Math.max(map.getZoom(),10),{duration:.6});
-  setTimeout(()=>meteoPopup.openOn(map),650);
-}
-function openMeteoFull(){
-  const lb=document.getElementById('lightbox');
-  document.getElementById('lightbox-img').src=STATES[STATE].meteo;
-  lb.classList.add('active','wide'); lb.scrollTop=0; lb.scrollLeft=0;
-}
-
 /* =========================================================
    9) LOAD CAMS (district 1–9 พร้อมกัน)
    ========================================================= */
@@ -671,6 +640,11 @@ async function fetchDistrictRaw(n){
     return findArray(await fetchJSON(API_BASE+n+'?t='+Date.now(),TIMEOUT_MS));
   }
 }
+function viewItems(){   // รายการกล้องตามแท็บปัจจุบัน (รวมสองรัฐเมื่ออยู่โหมดดูกล้องรวม)
+  const a=STATE!=='kedah'?buildItems():[];
+  const k=(STATE!=='selangor'&&KEDAH_RAW)?KEDAH_RAW.map(normalizeKedah):[];
+  return a.concat(k);
+}
 function buildItems(){
   const items=[]; Object.keys(RAW).forEach(n=>RAW[n].forEach(x=>items.push(normalize(x,+n))));
   const seen=new Set();
@@ -687,12 +661,12 @@ function loadCache(){   // โชว์ข้อมูลครั้งก่�
 }
 async function loadSelangor(){
   const btn=document.getElementById('refresh'); btn.disabled=true; btn.textContent='⏳ โหลด';
-  const errs=[]; const live=()=>STATE==='selangor';
+  const errs=[]; const live=()=>STATE!=='kedah';
   try{
     // ดึงทั้ง 9 เขตพร้อมกัน (รายเขต) แสดงผลทีละเขตที่มาถึง เขตที่พลาดจะลองใหม่เอง
     FRESH.clear();
     await Promise.all(DISTRICTS.map(async n=>{
-      try{ RAW[n]=await fetchDistrictRaw(n); FRESH.add(n); if(live()) render(buildItems()); }
+      try{ RAW[n]=await fetchDistrictRaw(n); FRESH.add(n); if(live()) render(viewItems()); }
       catch(e){ errs.push('district '+n+': '+e.message); }
     }));
     const items=buildItems();
@@ -703,12 +677,12 @@ async function loadSelangor(){
     const none=stale.filter(n=>!Array.isArray(RAW[n])||!RAW[n].length);
     LOAD_ERR=stale.length?('บางเขตโหลดไม่สำเร็จ: '+errs.join(' | ')):'';
     if(errs.length) console.warn(errs.join(' | '));
-    render(items);
+    render(viewItems());
     if(stale.length){
       const old=stale.filter(n=>!none.includes(n));
       let m='⚠️ เซิร์ฟเวอร์ต้นทางตอบช้า'; if(none.length) m+=' · ไม่มีข้อมูลเขต '+none.join(', '); if(old.length) m+=' · เขต '+old.join(', ')+' ใช้ข้อมูลเก่า';
       setWarn(m+(retryCount<3?' · กำลังลองใหม่...':' · กด “โหลดใหม่” เพื่อลองอีกครั้ง'));
-      if(retryCount++<3) setTimeout(()=>{ if(STATE==='selangor') loadSelangor(); },6000);
+      if(retryCount++<3) setTimeout(()=>{ if(live()) loadSelangor(); },6000);
     }else{ retryCount=0; setWarn(''); }
     if(!firstLoadDone){ firstLoadDone=true; if(!userMoved) fitAll(); }
   }catch(e){
@@ -723,7 +697,7 @@ const KEDAH_LIVE=[PROXY_ORIGIN+'/api/kedah','https://telemetry.didkedah.gov.my/M
 let KEDAH_RAW=null, kedahFitted=false;
 async function loadKedah(){
   const btn=document.getElementById('refresh'); btn.disabled=true; btn.textContent='⏳ โหลด';
-  const show=()=>{ if(STATE!=='kedah') return false; LOAD_ERR=''; render(KEDAH_RAW.map(normalizeKedah)); if(!kedahFitted&&!userMoved){ kedahFitted=true; fitAll(); } return true; };
+  const show=()=>{ if(STATE==='selangor') return false; LOAD_ERR=''; render(viewItems()); if(STATE==='kedah'&&!kedahFitted&&!userMoved){ kedahFitted=true; fitAll(); } return true; };
   try{
     if(!KEDAH_RAW){ KEDAH_RAW=findArray(await fetchJSON('data/kedah-cameras.json',TIMEOUT_MS)); show(); }   // โชว์ไฟล์สำรองทันที
     for(const u of KEDAH_LIVE){
@@ -732,10 +706,16 @@ async function loadKedah(){
     show();
   }catch(e){
     console.warn('Kedah load error:',e.message);
-    if(STATE==='kedah'){ LOAD_ERR=e.message; if(!ALL.length) render([]); }
+    if(STATE!=='selangor'){ LOAD_ERR=e.message; if(!ALL.length) render([]); }
   }finally{ btn.disabled=false; btn.textContent='⟳ โหลดใหม่'; }
 }
-function loadCams(){ return STATE==='kedah'?loadKedah():loadSelangor(); }
+async function loadCams(){
+  if(STATE==='kedah') return loadKedah();
+  if(STATE==='selangor') return loadSelangor();
+  await Promise.all([loadSelangor(),loadKedah()]);
+  if(STATE==='all'&&!userMoved&&!allFitted){ allFitted=true; fitAll(); }
+}
+let allFitted=false;
 
 /* สลับรัฐ */
 function applyStateUI(){
@@ -743,10 +723,8 @@ function applyStateUI(){
   document.title=S.title+' · กล้องสถานการณ์น้ำ '+S.nameTh;
   document.getElementById('app-title').textContent=S.title;
   document.getElementById('app-sub').textContent=S.sub;
-  const a=document.getElementById('src-link'); a.textContent=S.srcLabel; a.href=S.srcUrl;
-  document.getElementById('bw-city').textContent='เช็คสภาพอากาศ '+S.city;
   document.getElementById('mv-src').textContent=S.mv;
-  document.getElementById('bd-section').classList.toggle('off',!S.boundary); buildBoundaryUI();
+  document.getElementById('bd-section').classList.toggle('off',STATE!=='all'&&!S.boundary); buildBoundaryUI();
   document.querySelectorAll('#state-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.state===STATE));
 }
 function setState(key){
@@ -754,15 +732,13 @@ function setState(key){
   STATE=key; const S=STATES[key];
   LAT=S.lat; LON=S.lon; DEFAULT_BOUNDS=S.bounds;
   try{ history.replaceState(null,'',location.pathname+location.search+(key==='selangor'?'':'#'+key)); }catch(_){}
-  map.closePopup(); meteoPopup=null; closeMultiview();
+  map.closePopup(); closeMultiview();
   Object.keys(BD_LAYERS).forEach(k=>map.removeLayer(BD_LAYERS[k]));
   document.getElementById('q').value=''; document.getElementById('district').value='';
-  userMoved=false; LOAD_ERR=''; setWarn(''); retryCount=0; render([]);
+  userMoved=false; allFitted=false; LOAD_ERR=''; setWarn(''); retryCount=0; render([]);
   applyStateUI();
-  document.getElementById('bw-sub').textContent='กำลังโหลดอุณหภูมิ...'; fetchWeather();
   map.invalidateSize(); map.fitBounds(DEFAULT_BOUNDS);
-  if(key==='selangor'){ const it=buildItems(); if(it.length){ render(it); fitAll(); } }
-  else if(KEDAH_RAW){ render(KEDAH_RAW.map(normalizeKedah)); fitAll(); }
+  const it=viewItems(); if(it.length){ render(it); fitAll(); }
   loadCams();
 }
 
@@ -824,7 +800,7 @@ document.getElementById('refresh').addEventListener('click',()=>loadCams());
 document.querySelectorAll('#state-tabs button').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.state)));
 
 applyStateUI();
-if(STATE==='selangor') loadCache();
+if(STATE!=='kedah') loadCache();
 loadCams(); updateClock(); setInterval(updateClock,1000); setInterval(loadCams,3*60*1000);
 </script>
 </body>
