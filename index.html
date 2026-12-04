@@ -304,7 +304,6 @@
       </div>
       <iframe id="windy-frame" title="Windy radar" loading="lazy" allowfullscreen></iframe>
     </div>
-    <button class="reset-btn windy-btn" id="windy-btn" type="button" style="right:200px">🌧️ เรดาร์ Windy</button>
     <div class="layer-btn" id="layer-btn">🗺️</div>
     <div class="layer-panel" id="layer-panel">
       <div class="layer-header"><strong>ชั้นข้อมูล</strong><button class="layer-close" id="layer-close">✕</button></div>
@@ -737,13 +736,13 @@ function loadCache(){   // โชว์ข้อมูลครั้งก่�
     render(items); if(!userMoved) fitAll(); return true;
   }catch(_){ return false; }
 }
-async function loadSelangor(){
+async function loadSelangor(only){
   const btn=document.getElementById('refresh'); btn.disabled=true; btn.textContent='⏳ โหลด';
   const errs=[]; const live=()=>STATE!=='kedah';
   try{
     // ดึงทั้ง 9 เขตพร้อมกัน (รายเขต) แสดงผลทีละเขตที่มาถึง เขตที่พลาดจะลองใหม่เอง
-    FRESH.clear();
-    await Promise.all(DISTRICTS.map(async n=>{
+    if(!only) FRESH.clear();
+    await Promise.all((only||DISTRICTS).map(async n=>{
       try{ RAW[n]=await fetchDistrictRaw(n); FRESH.add(n); if(live()) render(viewItems()); }
       catch(e){ errs.push('district '+n+': '+e.message); }
     }));
@@ -758,10 +757,13 @@ async function loadSelangor(){
     render(viewItems());
     if(stale.length){
       const old=stale.filter(n=>!none.includes(n));
-      let m='⚠️ เซิร์ฟเวอร์ต้นทางตอบช้า'; if(none.length) m+=' · ไม่มีข้อมูลเขต '+none.join(', '); if(old.length) m+=' · เขต '+old.join(', ')+' ใช้ข้อมูลเก่า';
-      setWarn(m+(retryCount<3?' · กำลังลองใหม่...':' · กด “โหลดใหม่” เพื่อลองอีกครั้ง'));
-      if(retryCount++<3) setTimeout(()=>{ if(live()) loadSelangor(); },6000);
-    }else{ retryCount=0; setWarn(''); }
+      let m='⚠️ เซิร์ฟเวอร์ต้นทางตอบช้า'; if(none.length) m+=' · ยังไม่มีข้อมูลเขต '+none.join(', '); if(old.length) m+=' · กำลังอัปเดตเขต '+old.join(', ');
+      setWarn(m+' · กำลังลองใหม่อัตโนมัติ...');
+      // ลองเฉพาะเขตที่ยังไม่ได้ข้อมูลสด ห่างขึ้นเรื่อยๆ (6→30 วินาที) จนกว่าจะได้ครบ
+      const wait=Math.min(30000,6000*(1+Math.floor(retryCount++/2)));
+      clearTimeout(window._selRetry);
+      window._selRetry=setTimeout(()=>{ if(live()) loadSelangor(stale); },wait);
+    }else{ retryCount=0; clearTimeout(window._selRetry); setWarn(''); }
     if(!firstLoadDone){ firstLoadDone=true; if(!userMoved) fitAll(); }
   }catch(e){
     console.warn('Cam API Error:',e.message);
@@ -876,7 +878,6 @@ function openWindy(){
   if(!fr.getAttribute('src')) windyShow(STATE==='all'?'my':STATE);
 }
 function closeWindy(){ document.getElementById('windy-overlay').classList.remove('active'); }
-document.getElementById('windy-btn').addEventListener('click',openWindy);
 document.getElementById('windy-side').addEventListener('click',openWindy);
 document.getElementById('windy-close').addEventListener('click',closeWindy);
 document.querySelectorAll('.wy-chip[data-wy]').forEach(b=>b.addEventListener('click',()=>windyShow(b.dataset.wy)));
