@@ -297,7 +297,7 @@
     <div id="windy-overlay" role="dialog" aria-label="เรดาร์ฝน Windy">
       <div class="wy-bar">
         <strong>🌧️ เรดาร์ฝน Windy</strong>
-        <button type="button" class="wy-chip" data-wy="my">ทั้งคาบสมุทร</button>
+        <button type="button" class="wy-chip" data-wy="my">คาบสมุทร</button>
         <button type="button" class="wy-chip" data-wy="selangor">สลังงอร์</button>
         <button type="button" class="wy-chip" data-wy="kedah">เคดาห์</button>
         <button type="button" class="wy-chip wy-close" id="windy-close">✕ ปิด</button>
@@ -861,7 +861,7 @@ function updateClock(){
 /* =========================================================
    WINDY RADAR (เต็มพื้นที่แผนที่)
    ========================================================= */
-const WY={ my:{lat:4.8,lon:101.23,z:6}, selangor:{lat:3.35,lon:101.5,z:9}, kedah:{lat:6.1,lon:100.45,z:9} };
+const WY={ my:{lat:4.5,lon:101.0,z:7}, selangor:{lat:3.35,lon:101.5,z:9}, kedah:{lat:6.1,lon:100.45,z:9} };
 function windySrc(k){
   const p=WY[k];
   return 'https://embed.windy.com/embed2.html?lat='+p.lat+'&lon='+p.lon+'&detailLat='+p.lat+'&detailLon='+p.lon+'&zoom='+p.z
