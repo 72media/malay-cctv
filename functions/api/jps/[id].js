@@ -18,11 +18,19 @@ export async function onRequestGet({ request, params }) {
     });
   }
   try {
-    const r = await fetch(UPSTREAM + id, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(10000),
-      cf: { cacheTtl: 60, cacheEverything: true },
-    });
+    let r, lastErr;
+    for (let i = 0; i < 2; i++) {
+      try {
+        r = await fetch(UPSTREAM + id, {
+          headers: { accept: 'application/json' },
+          signal: AbortSignal.timeout(12000),
+          cf: { cacheTtl: 60, cacheEverything: true },
+        });
+        if (r.ok) break;
+        lastErr = new Error('HTTP ' + r.status);
+      } catch (e) { lastErr = e; r = null; }
+    }
+    if (!r || !r.ok) throw lastErr || new Error('upstream');
     return new Response(r.body, {
       status: r.status,
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', ...h },
