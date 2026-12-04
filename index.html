@@ -404,7 +404,7 @@ function buildBoundaryUI(){
       note.textContent='กำลังโหลดขอบเขต...';
       try{
         await loadBoundary(st);
-        if(!sts.includes(STATE)){ return; }
+        if(STATE!=='all'&&STATE!==st){ return; }
         if(!BD_LAYERS[id]) BD_LAYERS[id]=makeBoundary(st,cfg);
         if(cb.checked) BD_LAYERS[id].addTo(map);
         cfgs.slice().reverse().forEach(c=>{ const l=BD_LAYERS[st+':'+c.key]; if(l&&map.hasLayer(l)) l.bringToFront(); });   // ขอบรัฐอยู่บนสุด
