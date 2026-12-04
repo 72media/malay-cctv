@@ -328,7 +328,7 @@ const STATES = {
     meteo:null, weatherLink:'https://www.windy.com/6.125/100.368?6.125,100.368,9',
     boundary:{ url:'data/kedah-boundary.json', layers:[
       {key:'state',label:'ขอบเขตรัฐเคดาห์',color:'#f43f5e',weight:3,fill:false},
-      {key:'dun',label:'เขตเลือกตั้งรัฐ (DUN)',sub:'36 เขต · ข้อมูลปี 2015',color:'#facc15',weight:1.6,fill:true}
+      {key:'district',label:'เขตอำเภอ (Daerah)',sub:'12 เขต ตรงกับตัวกรองเขตกล้อง',color:'#facc15',weight:2,fill:true}
     ]}
   }
 };
@@ -380,8 +380,7 @@ document.querySelectorAll('input[name="base"]').forEach(r=>r.addEventListener('c
   ({osm,google:googleHybrid,dark:esriDark})[e.target.value].addTo(map);
 }));
 
-/* ขอบเขต: ตั้งค่าที่ STATES[รัฐ].boundary · Selangor = sempadan_daerah_2021 (JPS Selangor) · Kedah = Kedah_DUN_2015 (TindakMalaysia/Kedah-Maps)
-   ขอบรัฐรวมจากพื้นที่ย่อยในไฟล์ต้นทาง */
+/* ขอบเขต: ตั้งค่าที่ STATES[รัฐ].boundary · ข้อมูลเขตอำเภอจาก malaysia.district-jakim.geojson (เฉพาะสลังงอร์และเคดาห์) ขอบรัฐรวมจากอำเภอเหล่านั้น */
 const BD_LAYERS={}, BD_DATA={}, BD_PROMISE={};
 function loadBoundary(st){
   if(BD_DATA[st]) return Promise.resolve(BD_DATA[st]);

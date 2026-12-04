@@ -11,9 +11,9 @@ functions/api/jps/[id].js   Cloudflare Pages Function ตัวกลางด�
 functions/api/kedah.js         ตัวกลางดึงรายชื่อกล้องเคดาห์สด (แก้ CORS)
 functions/api/jps/all.js    ดึงทั้ง 9 เขตในคำขอเดียว
 data/kedah-cameras.json    ไฟล์สำรองรายชื่อกล้องเคดาห์ (ใช้เมื่อดึงสดไม่ได้)
-data/kedah-boundary.json    ขอบรัฐเคดาห์ + 36 เขต DUN (จาก Kedah_DUN_2015 ของ TindakMalaysia/Kedah-Maps)
+data/kedah-boundary.json    ขอบรัฐเคดาห์ + 12 อำเภอ (จาก malaysia.district-jakim.geojson)
 lib/                        ไลบรารีแผนที่ (Leaflet 1.9.4 + MarkerCluster 1.5.3) เก็บในเว็บเอง ไม่พึ่ง CDN (ต้องอัปโหลดทั้งโฟลเดอร์ รวมโฟลเดอร์ images)
-data/selangor-boundary.json ขอบเขตรัฐ + 9 อำเภอ (จาก sempadan_daerah_2021 ของ JPS Selangor)
+data/selangor-boundary.json ขอบรัฐสลังงอร์ + 9 อำเภอ (จาก malaysia.district-jakim.geojson)
 ```
 
 ## ขึ้นเว็บด้วย GitHub + Cloudflare Pages
